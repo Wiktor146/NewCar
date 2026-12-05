@@ -6,6 +6,6 @@ date: "2026-12-05"
 ---
 
 ```{r setup, include=FALSE}
-
+gitcreds::gitcreds_set()
 ```
 
