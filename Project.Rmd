@@ -4,18 +4,18 @@ output: html_document:
     code_folding: hide
 date: "2026-12-05"
 ---
+
 ```{r}
 #Libraries
+library(ggstats)
 library(ggplot2)
 library(tidyr)
 library(naniar)
 library(flexdashboard)
 library(dplyr)
 library(patchwork)
-load("~/Actual_Project/NewCar/newcar(1).Rdata") 
 newcar <-newcar |> select(-1,)
 ```
-
 
 ```{r}
 #Introduction
@@ -25,10 +25,9 @@ newcar <-newcar |> select(-1,)
 #Calculations
 
 fuels <- c("Diesel","Petrol","Petrol and electric hybrid","Petrol or Diesel plug-in hybrid electric","Diesel and electric hybrid","Electric")
-months_order <- c("2024 January", "2024 February", "2024 March", "2024 April", "2024 May", "2024 June", "2024 July", "2024 August", "2024 September", "2024 October", "2024 November", "2024 December", " 2025 January", "2025 February", "2025 March", "2025 April", "2025 May", "2025 June", "2025 July", "2025 August", "2025 September")
-summary(newcar[, 2:23])
+months_order <- c("2024 January", "2024 February", "2024 March", "2024 April", "2024 May", "2024 June", "2024 July", "2024 August", "2024 September", "2024 October", "2024 November", "2024 December", "2025 January", "2025 February", "2025 March", "2025 April", "2025 May", "2025 June", "2025 July", "2025 August", "2025 September")
+summary(newcar[, 3:23])
 ```
-
 
 ```{r setup, include=FALSE}
 #Question 1
@@ -43,154 +42,112 @@ summary(newcar[, 2:23])
 #Question 3
 
 Mon <- newcar %>% filter(!Type.of.Fuel %in% c("All fuel types","Other fuel types")) %>%  
-
     pivot_longer( 
-
       cols = matches("^20\\d{2} "), 
-
       names_to = "Month", 
-
       values_to = "Registrations" ) %>%  
-
     group_by(Month,Type.of.Fuel) %>% 
-
     summarise(monthly = sum(Registrations, na.rm = TRUE)) 
 
-
 Mon$Month <- factor(Mon$Month,levels =months_order,ordered = TRUE) 
-
+category <- NULL
     Mon$category<- NULL 
 
        for(i in 1:nrow(Mon)){ 
 
          if(Mon$Type.of.Fuel[i] %in% fuels[1:2]) {Mon$category[i] <- "Non-enviromental friendly"} 
-
-     else if(Mon$Type.of.Fuel[i] %in% fuels[3:5]) {Mon$category[i]<-"hybrid"} 
-
+     else if(Mon$Type.of.Fuel[i] %in% fuels[3:5])
+       {Mon$category[i]<-"hybrid"} 
      else {Mon$category[i] <-"enviromental friendly"} 
-
      i <- i+1 
-
        } 
-
     Mon$category <- as.factor(Mon$category) 
 
-     
-
     Mon %>% ggplot(aes(x = Month ,y =monthly,colour = category))+ 
-
-      geom_point(colour = "black",size = 0.5)+ 
-
+      geom_point(colour = "red",size = 0.5)+ 
       geom_line(aes(group = category))+ 
-
       theme(axis.text.x = element_text(angle = 90, hjust = 1))+ 
+      scale_colour_manual(values = c("green","purple","black")) 
+    Mon$year <- NULL
+Mon$Month <- as.character(Mon$Month)
+Mon$year <- ifelse(substring(Mon$Month,1,4) == "2024","2024","2025")
 
-      scale_colour_manual(values = c("purple","green","orange")) 
+
+Percentages <- Mon[-1]
+Percentages <- Percentages %>% 
+  group_by(category,year) %>%
+  summarise(Total = sum(monthly))
+  
+f <- NULL
+Percentages$f <- NULL
+for(i in 1:nrow(Percentages))
+{
+  if(Percentages$year[i] == "2024"){Percentages$f[i] <- Percentages$Total[i]/sum(Percentages$Total[c(1,3,5)])}
+  else {Percentages$f[i] <-Percentages$Total[i]/sum(Percentages$Total[c(2,4,6)])}
+}
+      
+  
+  colo = c("enviromental friendly"= "darkred","hybrid" = "darkgreen","Non-enviromental friendly"="darkblue")
+ggplot(Percentages, aes(x = "", y = Total, fill = category)) +
+  geom_col(width = 1, colour = "white") +
+  coord_polar(theta = "y") +
+  geom_text(aes(label = scales::percent(f, 1)),
+            position = position_stack(vjust = 0.5), colour = "white", size = 5) +
+  theme_void() +
+  labs(fill = "Service") +
+  scale_fill_manual(values = colo)+
+  facet_wrap(~year)
+    
+    #Technically they're not, but overtime they may
+    
+    
 ```
 
 ```{r}
 #Question 4
 three_quarters <- newcar[-c(12:14)] %>%  
 
-      filter(!Type.of.Fuel %in% c("All fuel types","Other fuel types")) %>%  
-
-      pivot_longer(cols = matches("^20\\d{2} "), 
-
+      filter(!Type.of.Fuel %in% c("All fuel types","Other fuel types")) %>% pivot_longer(cols = matches("^20\\d{2} "), 
                    names_to = "Month", 
-
                    values_to = "Registrations") %>%  
-
       mutate(Year = substr(Month, 1, 4)) %>%  
-
       group_by(Year,Type.of.Fuel) %>% 
-
       summarise(Total = sum(Registrations, na.rm = TRUE)) 
 
      
 
     year_comparison <- newcar %>%  
-
-      filter(!Type.of.Fuel %in% c("All fuel types","Other fuel types")) %>%  
-
-      pivot_longer(cols = matches("^20\\d{2} "), 
-
+      filter(!Type.of.Fuel %in% c("All fuel types","Other fuel types")) %>%  pivot_longer(cols = matches("^20\\d{2} "), 
                    names_to = "Month", 
-
                    values_to = "Registrations") %>%  
-
       mutate(Year = substr(Month, 1, 4)) %>%  
-
       group_by(Year,Type.of.Fuel) %>% 
-
       summarise(Total = sum(Registrations, na.rm = TRUE))  
 
-     
-
-      
-
-     
-
-     
-
     ggplot(data=three_quarters, aes(x=Total, y=Type.of.Fuel))+ 
-
       geom_path(aes(group=Type.of.Fuel), color="grey60")+ 
-
       geom_point(aes(color=Year), size=3)+ 
-
       scale_y_discrete(limits=rev)+ 
-
-      labs(x="NewCars", y=NULL, color="Year") 
-
+      labs(x="NewCars", y="Fuel types", color="Year") + ggtitle(label = "Three_Quarters" )
+    
     ggplot(data=year_comparison, aes(x=Total, y=Type.of.Fuel))+ 
-
       geom_path(aes(group=Type.of.Fuel), color="grey60")+ 
-
       geom_point(aes(color=Year), size=3)+ 
-
       scale_y_discrete(limits=rev)+ 
-
-      labs(x="NewCars", y=NULL, color="Year") 
-
-     
-
-     
-
-      summarise(Total = sum(Registrations, na.rm = TRUE)) 
-
-     
+      labs(x="NewCars", y="Fuel types", color="Year")+ ggtitle(label = "Year Comparison" )
 
     year_comparison <- newcar %>%  
-
-      filter(!Type.of.Fuel %in% c("All fuel types","Other fuel types")) %>%  
-
-      pivot_longer(cols = matches("^20\\d{2} "), 
-
-                   names_to = "Month", 
-
-                   values_to = "Registrations") %>%  
-
+      filter(!Type.of.Fuel %in% c("All fuel types","Other fuel types"))%>% 
+      pivot_longer(cols = matches("^20\\d{2} "), names_to = "Month",values_to = "Registrations") %>%  
       mutate(Year = substr(Month, 1, 4)) %>%  
-
       group_by(Year,Type.of.Fuel) %>% 
-
       summarise(Total = sum(Registrations, na.rm = TRUE))  
 
-   
-
-    ggplot(data=three_quarters, aes(x=Total, y=Type.of.Fuel))+ 
-
-      geom_path(aes(group=Type.of.Fuel), color="grey60")+ 
-
-      geom_point(aes(color=Year), size=3)+ 
-
-      scale_y_discrete(limits=rev)+ 
-
-      labs(x="NewCars", y=NULL, color="Year") 
+    
 ```
-
 
 ```{r}
 #Conclusion
-```
 
+
+```
