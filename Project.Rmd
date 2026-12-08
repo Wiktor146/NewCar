@@ -4,8 +4,12 @@ output: html_document:
     code_folding: hide
 date: "2026-12-05"
 ---
+```{r}
+load("~/Actual_Project/NewCar/newcar(1).Rdata")
+```
 
 ```{r}
+
 #Libraries
 library(ggstats)
 library(ggplot2)
@@ -67,11 +71,12 @@ category <- NULL
       geom_point(colour = "red",size = 0.5)+ 
       geom_line(aes(group = category))+ 
       theme(axis.text.x = element_text(angle = 90, hjust = 1))+ 
-      scale_colour_manual(values = c("green","purple","black")) 
+      scale_colour_manual(values = c("orange","purple","black")) 
     Mon$year <- NULL
 Mon$Month <- as.character(Mon$Month)
 Mon$year <- ifelse(substring(Mon$Month,1,4) == "2024","2024","2025")
 
+#Bar plot
 
 Percentages <- Mon[-1]
 Percentages <- Percentages %>% 
@@ -98,8 +103,21 @@ ggplot(Percentages, aes(x = "", y = Total, fill = category)) +
   scale_fill_manual(values = colo)+
   facet_wrap(~year)
     
-    #Technically they're not, but overtime they may
-    
+
+#This raises a question in turn, are hybrids and fully electric vehicles #replacing diesel and petrol cars.
+#To answer this question i would like to display the following graphs.
+
+#1:Firstly, I would like to discuss about the relevancy of such category of vehicles in the past two years.
+#The pie chart above showcases the proportional differences of the number of cars registered between the given categories.
+#There is a clear proportional increase for the environmental friendly and hybrid vehicles, whilst this is sharply contrasted with the non-enviromental friendly vehicles, with it having a massive eleven percent decrease in the number of cars registered in 2025. 
+
+#2:This intrest is further shown in the barplots.
+#Non-enviromental vehicles have a vastly less significant registration rate in from 2024 to 2025.
+#Meanwhile, on the opposite side of the spectrum the other categories are flourishing with their proportions increasing from each month from 2024 to 2025.
+
+#3:Despite the increase in interest for the named categories, Non-environmental friendly vehicles still remain dominant over other categories.
+#Although they are decreasing proportionally over time,they still occupy the largest quantity of category of cars registered in every month.
+#In nearly every month besides the last few, they occupy the most registration.
     
 ```
 
