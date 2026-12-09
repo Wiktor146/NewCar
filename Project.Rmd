@@ -154,8 +154,29 @@ three_quarters <- newcar[-c(12:14)] %>%
       scale_y_discrete(limits=rev)+ 
       labs(x="NewCars", y="Fuel types", color="Year")+ ggtitle(label = "Year Comparison" )
 
-
     
+```
+```{r}
+#Question 4
+three_quarters <- newcar[-c(12:14)] %>%
+  filter(!Type.of.Fuel %in% c("All fuel types", "Other fuel types")) %>%
+  pivot_longer(
+    cols = matches("^20\\d{2} "),
+    names_to = "Month",
+    values_to = "Registrations"
+  ) %>%
+  mutate(Year = substr(Month, 1, 4)) %>%
+  group_by(Year, Type.of.Fuel) %>%
+  summarise(Total = sum(Registrations, na.rm = TRUE), .groups = "drop") %>%
+  mutate(Type.of.Fuel = reorder(Type.of.Fuel, Total, FUN = max))
+
+ggplot(data = three_quarters, aes(x = Total, y = Type.of.Fuel)) +
+  geom_path(aes(group = Type.of.Fuel), color = "grey60") +
+  geom_point(aes(color = Year), size = 3) +
+  labs(title = "New car registrations by fuel type",
+       subtitle = "Jan-Sep (2024 vs. 2025)",
+       x = "NewCars", y = "Fuel types", color = "Year")
+
 ```
 
 ```{r}
