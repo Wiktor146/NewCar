@@ -177,7 +177,17 @@ ggplot(data = three_quarters, aes(x = Total, y = Type.of.Fuel)) +
        subtitle = "Jan-Sep (2024 vs. 2025)",
        x = "NewCars", y = "Fuel types", color = "Year")
 
+
 ```
+
+Slight Overall Growth in Demand: Across the first three quarters of the year, total new car registrations rose modestly from approximately 220,000 in 2024 to 227,800 in 2025, indicating stable overall market demand.
+
+Traditional Combustion Engines: Pure Petrol and Diesel vehicles experienced substantial declines in 2025. Despite this drop, Petrol remained the single largest fuel category in both periods.
+
+Structural Shift Toward Electrification: The decline in traditional fossil-fuel vehicles was more than offset by strong growth in electrified powertrains. Plug-in hybrids recorded the largest absolutevincrease, followed closely by pure Electric vehicles and standard Petrol-electric hybrids.
+
+Diesel-electric hybrids accounted for the smallest share of the market in both years, showing minimal variation.
+
 
 ```{r}
 #Conclusion
