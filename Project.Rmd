@@ -45,7 +45,6 @@ summary(newcar[, 3:23])
 ```{r}
 #Question 3
 
-#Question 3
 
 Mon <- newcar %>% filter(!Type.of.Fuel %in% c("All fuel types","Other fuel types")) %>%  
     pivot_longer( 
@@ -117,8 +116,10 @@ pie_1 <- Percentages %>%
   geom_text(aes(label = scales::percent(f, 1)),
             position = position_stack(vjust = 0.5), colour = "white", size = 5) +
   theme_void() +
-  labs(fill = "Service") +
-  scale_fill_manual(values = colo)
+  theme(plot.title = element_text(hjust = 0.5,face = "bold",size = 14))+
+  labs(fill = "Service",,title = "2024") +
+  scale_fill_manual(values = colo)+
+  theme(legend.position = "none")
 pie_2 <- Percentages %>% 
   filter(year == "2025") %>%
   ggplot(aes(x = "", y = Total, fill = category)) +
@@ -127,7 +128,8 @@ pie_2 <- Percentages %>%
   geom_text(aes(label = scales::percent(f, 1)),
             position = position_stack(vjust = 0.5), colour = "white", size = 5) +
   theme_void() +
-  labs(fill = "Service") +
+  theme(plot.title = element_text(hjust = 0.5,face = "bold",size = 14))+
+  labs(fill = "Service",title = "2025") +
   scale_fill_manual(values = colo)
 ggarrange(pie_1, pie_2,
   ncol = 2,
@@ -135,6 +137,7 @@ ggarrange(pie_1, pie_2,
   legend = "top")
 grid.arrange(pie_1, pie_2, ncol=2)
     dev.off()
+
     
 
 #This raises a question in turn, are hybrids and fully electric vehicles #replacing diesel and petrol cars.
