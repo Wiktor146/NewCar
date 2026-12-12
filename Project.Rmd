@@ -45,6 +45,8 @@ summary(newcar[, 3:23])
 ```{r}
 #Question 3
 
+#Question 3
+
 Mon <- newcar %>% filter(!Type.of.Fuel %in% c("All fuel types","Other fuel types")) %>%  
     pivot_longer( 
       cols = matches("^20\\d{2} "), 
@@ -67,16 +69,27 @@ category <- NULL
        } 
     Mon$category <- as.factor(Mon$category) 
 
-    Mon %>% ggplot(aes(x = Month ,y =monthly,colour = category))+ 
-      geom_point(colour = "red",size = 0.5)+ 
-      geom_line(aes(group = category))+ 
-      theme(axis.text.x = element_text(angle = 90, hjust = 1))+ 
-      scale_colour_manual(values = c("orange","purple","black")) 
+Mon_copy <- Mon %>% 
+  group_by(category,Month) %>%
+  summarise(monthly = sum(monthly))
+
+Mon_copy$Month <- factor(Mon_copy$Month,levels =months_order,ordered = TRUE) 
+
+Mon_copy %>% ggplot(aes(x = Month ,y =monthly,colour = category))+ 
+  geom_point(colour = "red",size = 0.5)+ 
+  geom_line(aes(group = category))+ 
+  theme_minimal()+
+  theme(axis.text.x = element_text(angle = 45, hjust = 1,size =8))+ 
+  scale_colour_manual(values = c("orange","purple","black"))+
+   labs(x = "Months",
+       y = "Registered cars",
+       title = "Monthly discrepencies of category of cars")
+
+
+
     Mon$year <- NULL
 Mon$Month <- as.character(Mon$Month)
 Mon$year <- ifelse(substring(Mon$Month,1,4) == "2024","2024","2025")
-
-#Bar plot
 
 Percentages <- Mon[-1]
 Percentages <- Percentages %>% 
@@ -87,21 +100,41 @@ f <- NULL
 Percentages$f <- NULL
 for(i in 1:nrow(Percentages))
 {
-  if(Percentages$year[i] == "2024"){Percentages$f[i] <- Percentages$Total[i]/sum(Percentages$Total[c(1,3,5)])}
-  else {Percentages$f[i] <-Percentages$Total[i]/sum(Percentages$Total[c(2,4,6)])}
+  if(Percentages$year[i] == "2024"){Percentages$f[i] <- Percentages$Total[i]/sum(Percentages$Total[Percentages$year == "2024"])}
+  else {Percentages$f[i]<-Percentages$Total[i]/sum(Percentages$Total[Percentages$year == "2025"])
+  }
 }
       
   
-  colo = c("enviromental friendly"= "darkred","hybrid" = "darkgreen","Non-enviromental friendly"="darkblue")
-ggplot(Percentages, aes(x = "", y = Total, fill = category)) +
+  par(mfrow = c(1,2))
+  
+colo = c("enviromental friendly"= "darkred","hybrid" = "darkgreen","Non-enviromental friendly"="darkblue")
+pie_1 <- Percentages %>% 
+  filter(year == "2024") %>%
+  ggplot(aes(x = "", y = Total, fill = category)) +
   geom_col(width = 1, colour = "white") +
   coord_polar(theta = "y") +
   geom_text(aes(label = scales::percent(f, 1)),
             position = position_stack(vjust = 0.5), colour = "white", size = 5) +
   theme_void() +
   labs(fill = "Service") +
-  scale_fill_manual(values = colo)+
-  facet_wrap(~year)
+  scale_fill_manual(values = colo)
+pie_2 <- Percentages %>% 
+  filter(year == "2025") %>%
+  ggplot(aes(x = "", y = Total, fill = category)) +
+  geom_col(width = 1, colour = "white") +
+  coord_polar(theta = "y") +
+  geom_text(aes(label = scales::percent(f, 1)),
+            position = position_stack(vjust = 0.5), colour = "white", size = 5) +
+  theme_void() +
+  labs(fill = "Service") +
+  scale_fill_manual(values = colo)
+ggarrange(pie_1, pie_2,
+  ncol = 2,
+  common.legend = TRUE,
+  legend = "top")
+grid.arrange(pie_1, pie_2, ncol=2)
+    dev.off()
     
 
 #This raises a question in turn, are hybrids and fully electric vehicles #replacing diesel and petrol cars.
