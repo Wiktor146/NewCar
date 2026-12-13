@@ -33,8 +33,50 @@ months_order <- c("2024 January", "2024 February", "2024 March", "2024 April", "
 
 ```
 
-```{r setup, include=FALSE}
+```{r,message=FALSE, warning=FALSE}
 #Question 1
+
+month_columns <- grep("^202[45] ", names(newcar), value = TRUE)
+multi_word_brands <- c(   "Alfa Romeo",   "Aston Martin",   "Land Rover",   "Rolls-Royce",   "Mercedes-Benz",   "Great Wall" ) 
+
+multi_word_brands <- multi_word_brands[   order(nchar(multi_word_brands), decreasing = TRUE) ]
+
+newcar_clean <- newcar %>%   filter(Type.of.Fuel == "All fuel types") %>%   mutate( Make.and.Model = as.character(Make.and.Model), 
+
+Brand = vapply(Make.and.Model, function(x) { 
+ 
+  if (is.na(x) || x == "") { 
+    return(NA_character_) 
+  } 
+ 
+  matches <- multi_word_brands[ 
+    startsWith(x, paste0(multi_word_brands, " ")) 
+  ] 
+ 
+  if (length(matches) > 0) { 
+    matches[1] 
+  } else { 
+    sub(" .*", "", x) 
+  } 
+ 
+}, character(1)) 
+
+  ) %>%   mutate( across(  all_of(month_columns),  ~ as.numeric(as.character(.x))),Total_Demand = rowSums(  pick(all_of(month_columns)),  na.rm = TRUE)  )
+
+brand_demand <- newcar_clean %>%   group_by(Brand) %>%   summarise( Total_Demand = sum(Total_Demand, na.rm = TRUE),.groups = "drop"  ) %>%   filter(!is.na(Brand)) 
+
+top10 <- brand_demand %>%   slice_max(Total_Demand, n = 10) %>%   arrange(Total_Demand) %>%   mutate( Brand = factor(Brand, levels = Brand),Highlight = ifelse(  Total_Demand == max(Total_Demand),  "Highest demand",  "Other brands")  ) 
+
+ggplot(top10, aes(   x = Brand,   y = Total_Demand,   fill = Total_Demand )) + 
+  geom_col( width = 0.72,alpha = 0.95  ) + 
+  geom_text( aes(label = comma(Total_Demand)),hjust = -0.15,size = 3.8,fontface = "bold",color = "#263445"  ) + 
+  scale_fill_gradient( low = "#69C9C4",high = "#123B5D",name = "Registrations") +
+  coord_flip() +
+  scale_y_continuous( labels = comma,expand = expansion(mult = c(0, 0.18))  ) + 
+  labs( title = "TOP 10 MOST DEMANDED CAR BRANDS",subtitle = "New private car registrations January 2024 – September 2025",x = NULL,y = "Total number of registrations",caption = "New Private Cars Licensed for the First Time"  ) + 
+  theme_minimal(base_size = 12) + 
+  theme( plot.background = element_rect(  fill = "#F5F7FA",  color = NA),panel.background = element_rect(  fill = "#F5F7FA",  color = NA),panel.grid.major.y = element_blank(),panel.grid.minor = element_blank(),panel.grid.major.x = element_line(  color = "#DCE3EA",  linewidth = 0.5),axis.text.y = element_text(  face = "bold",  color = "#263445",  size = 11),axis.text.x = element_text(  color = "#64748B",  size = 9),axis.title.x = element_text(  color = "#475569",  face = "bold",  margin = margin(t = 12)),plot.title = element_text(  face = "bold",  size = 17,  color = "#123B5D",  margin = margin(b = 8)),plot.subtitle = element_text(  size = 11,  color = "#64748B",  margin = margin(b = 20)),plot.caption = element_text(  color = "#94A3B8",  size = 9,  margin = margin(t = 15)),legend.position = "none",plot.margin = margin(20, 35, 20, 20) ) 
+
 
 ```
 
