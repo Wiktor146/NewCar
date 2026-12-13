@@ -131,12 +131,12 @@ ggplot(q2_data, aes(x = MonthName, y = share, fill = Year)) +
 
 
 
-Hello, my name is Wiktor 
+Hello, my name is Wiktor.
 Today I'll be talking about whether or not, hybrids and fully electric vehicles are replacing diesel and petrol cars.
-To answer this question i would like to display the following graphs.
+To answer this question I would like to display the following graphs.
 
 Firstly, I would like to discuss about the relevancy of such category of vehicles in the past two years.
-The category of vehicles being non-environmental friendly vehicles which contains diesel and petrol fuel types,environmental friendly which contains electric cars, and hybrids which are the median of the two.
+The category of vehicles being non-environmentally friendly vehicles which contain diesel and petrol fuel types,environmentally friendly which contain electric cars, and hybrids which are the median of the two.
 
 ```{r,message=FALSE, warning=FALSE}
 #Question 3
@@ -157,8 +157,8 @@ category <- NULL
 
          if(Mon$Type.of.Fuel[i] %in% fuels[1:2]) {Mon$category[i] <- "Non-enviromental friendly"} 
      else if(Mon$Type.of.Fuel[i] %in% fuels[3:5])
-       {Mon$category[i]<-"hybrid"} 
-     else {Mon$category[i] <-"enviromental friendly"} 
+       {Mon$category[i]<-"Hybrid"} 
+     else {Mon$category[i] <-"Enviromental friendly"} 
      i <- i+1 
        } 
     Mon$category <- as.factor(Mon$category) 
@@ -190,7 +190,7 @@ for(i in 1:nrow(Percentages))
   
   par(mfrow = c(1,2))
   
-colo = c("enviromental friendly"= "darkred","hybrid" = "darkgreen","Non-enviromental friendly"="darkblue")
+colo = c("Enviromental friendly"= "#F0E442","Hybrid" = "#009E73","Non-enviromental friendly"="#999999")
 pie_1 <- Percentages %>% 
   filter(year == "2024") %>%
   ggplot(aes(x = "", y = Total, fill = category)) +
@@ -222,7 +222,7 @@ ggarrange(pie_1, pie_2,
 ```
 
 The pie chart above showcases the proportional differences of the number of cars registered, between the given categories.
-There is a clear proportional increase for the environmental friendly and hybrid vehicles, this is sharply contrasted with the non-environmental friendly vehicles, with it having a massive eleven percent decrease in the number of cars registered in 2025. 
+There is a clear proportional increase for the environmentally friendly and hybrid vehicles, this is sharply contrasted with the non-environmentally friendly vehicles, with it having a massive eleven percent decrease in the number of cars registered in 2025. 
 The plot highlights the decline in demand for non-environmentally friendly vehicles, whilst the latter has a marginal increase of registered cars.
 
 ```{r,message=FALSE, warning=FALSE}
@@ -231,7 +231,7 @@ The plot highlights the decline in demand for non-environmentally friendly vehic
   geom_line(aes(group = category))+ 
   theme_minimal()+
   theme(axis.text.x = element_text(angle = 45, hjust = 1,size =8))+ 
-  scale_colour_manual(values = c("orange","purple","black"))+
+  scale_colour_manual(values = c("#1b9e77","#d95f02","#7570b3"))+
    labs(x = "Months",
        y = "Registered cars",
        title = "Monthly discrepencies of category of cars")
@@ -240,7 +240,7 @@ The plot highlights the decline in demand for non-environmentally friendly vehic
 
 Despite the increase in interest for the named categories, Non-environmentally friendly vehicles still remain dominant over other categories.
 Although they are decreasing proportionally over time,they still occupy the largest quantity of category of cars registered in every month.
-In conclusion, Non-environmentally friendly vehicles still remain the most sought out vehicle fuel type, despite their decrease in registrations in recent months.
+In conclusion, Non-environmentally friendly vehicles still remain the most sought out vehicle fuel type, despite their decrease in registrations in recent months, thus making them fall into obscurity but not irrelevant.
 
 
 
