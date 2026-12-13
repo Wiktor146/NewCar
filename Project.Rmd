@@ -131,8 +131,8 @@ ggplot(q2_data, aes(x = MonthName, y = share, fill = Year)) +
 
 
 
-Hello, my name is Wiktor.
-Today I'll be talking about whether or not, hybrids and fully electric vehicles are replacing diesel and petrol cars.
+
+I'll be talking about whether or not, hybrids and fully electric vehicles are replacing diesel and petrol cars.
 To answer this question I would like to display the following graphs.
 
 Firstly, I would like to discuss about the relevancy of such category of vehicles in the past two years.
