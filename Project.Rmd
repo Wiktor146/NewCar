@@ -30,7 +30,7 @@ newcar <-newcar |> select(-1,)
 
 fuels <- c("Diesel","Petrol","Petrol and electric hybrid","Petrol or Diesel plug-in hybrid electric","Diesel and electric hybrid","Electric")
 months_order <- c("2024 January", "2024 February", "2024 March", "2024 April", "2024 May", "2024 June", "2024 July", "2024 August", "2024 September", "2024 October", "2024 November", "2024 December", "2025 January", "2025 February", "2025 March", "2025 April", "2025 May", "2025 June", "2025 July", "2025 August", "2025 September")
-summary(newcar[, 3:23])
+
 ```
 
 ```{r setup, include=FALSE}
