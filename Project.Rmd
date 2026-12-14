@@ -125,8 +125,7 @@ ggplot(fuel_month, aes(x = Value, y = Month, fill = Fuel)) +
 
 
 
-I'll be talking about whether or not, hybrids and fully electric vehicles are replacing diesel and petrol cars.
-To answer this question I would like to display the following graphs.
+I'll be talking about whether or not, hybrids and fully electric vehicles are replacing diesel and petrol cars
 
 Firstly, I would like to discuss about the relevancy of such category of vehicles in the past two years.
 The category of vehicles being non-environmentally friendly vehicles which contain diesel and petrol fuel types,environmentally friendly which contain electric cars, and hybrids which are the median of the two.
@@ -166,57 +165,102 @@ Mon_copy$Month <- factor(Mon_copy$Month,levels =months_order,ordered = TRUE)
 Mon$Month <- as.character(Mon$Month)
 Mon$year <- ifelse(substring(Mon$Month,1,4) == "2024","2024","2025")
 
-Percentages <- Mon[-1]
-Percentages <- Percentages %>% 
-  group_by(category,year) %>%
-  summarise(Total = sum(monthly))
+y2024 <- Mon %>% filter(year == "2024") %>%
+  select(2,3,4) %>%
+  group_by(category,Type.of.Fuel) %>%
+  summarise(monthly = sum(monthly))
+
+y2025 <- Mon %>% filter(year == "2025") %>%
+  select(2,3,4) %>%
+  group_by(category,Type.of.Fuel) %>%
+  summarise(monthly = sum(monthly))
+
+make_ring2 <- function(vars, level,year) {
+  ifelse(year,
+      d <- aggregate(y2025["monthly"],
+                 by = y2025[vars],
+                 FUN = sum),
+      d <- aggregate(y2024["monthly"],
+                     by = y2024[vars],
+                     FUN = sum)
+      )
+
+  d <- d[do.call(order, d[vars]), ]
+  upper <- cumsum(d$monthly)
   
-f <- NULL
-Percentages$f <- NULL
-for(i in 1:nrow(Percentages))
-{
-  if(Percentages$year[i] == "2024"){Percentages$f[i] <- Percentages$Total[i]/sum(Percentages$Total[Percentages$year == "2024"])}
-  else {Percentages$f[i]<-Percentages$Total[i]/sum(Percentages$Total[Percentages$year == "2025"])
-  }
+  data.frame(level = level,
+             label = as.character(d[[tail(vars, 1)]]),
+             n = d$monthly,
+             lower = upper - d$monthly,
+             upper = upper,
+             prop = (d$monthly/sum(d$monthly))*100)
 }
-      
-  
+  df <- rbind(make_ring2("category", 1,FALSE),
+            make_ring2(c("category", "Type.of.Fuel"), 2,FALSE))
+df2 <- rbind(make_ring2("category", 1,TRUE),
+            make_ring2(c("category", "Type.of.Fuel"), 2,TRUE))
+
+df <- df %>%
+  mutate(label = recode(label,
+                        "Petrol or Diesel plug-in hybrid electric" = "Plug-in electric",
+                        "Diesel and electric hybrid" = "Diesel electric hybrid",
+                        "Petrol and electric hybrid" = "Petrol electric hybrid",
+                        "Enviromental friendly" = "Friendly",
+                        "Non-enviromental friendly"="Non-Friendly"
+  ))
+
+df2 <- df2 %>%
+  mutate(label = recode(label,
+                        "Petrol or Diesel plug-in hybrid electric" = "Plug-in electric",
+                        "Diesel and electric hybrid" = "Diesel electric hybrid",
+                        "Petrol and electric hybrid" = "Petrol electric hybrid",
+                        "Enviromental friendly" = "Friendly",
+                        "Non-enviromental friendly"="Non-Friendly"
+  ))
+
+colo = c("Friendly"= "#F0E442","Hybrid" = "#009E73","Non-Friendly"="#999999")
+
+colo2 <- c("Diesel" ="#bdbdbd","Petrol" = "#636363","Petrol electric hybrid" = "#e5f5e0","Plug-in electric" = "#a1d99b","Diesel electric hybrid" = "#31a354","Electric"= "#c7d40f")
+Comb <- c(colo,colo2)
   par(mfrow = c(1,2))
   
-colo = c("Enviromental friendly"= "#F0E442","Hybrid" = "#009E73","Non-enviromental friendly"="#999999")
-pie_1 <- Percentages %>% 
-  filter(year == "2024") %>%
-  ggplot(aes(x = "", y = Total, fill = category)) +
-  geom_col(width = 1, colour = "white") +
+pie_1 <- ggplot(df) +
+  geom_rect(aes(xmin = level, xmax = level + 1, ymin = lower, ymax = upper, fill = label), colour = "white", linewidth = 0.8, show.legend = FALSE) +
+  geom_text(aes(x = level + 0.5, y = (lower + upper) / 2,
+                label = ifelse(n >= 3000, label, "")),
+            size = 2.2, colour = "black") +
   coord_polar(theta = "y") +
-  geom_text(aes(label = scales::percent(f, 1)),
-            position = position_stack(vjust = 0.5), colour = "white", size = 5) +
-  theme_void() +
-  theme(plot.title = element_text(hjust = 0.5,face = "bold",size = 14))+
-  labs(fill = "Service",,title = "2024") +
-  scale_fill_manual(values = colo)+
-  theme(legend.position = "none")
-pie_2 <- Percentages %>% 
-  filter(year == "2025") %>%
-  ggplot(aes(x = "", y = Total, fill = category)) +
-  geom_col(width = 1, colour = "white") +
+  xlim(0, 3) +
+  scale_fill_manual(values = Comb) +
+  theme_void()+
+  theme(plot.title = element_text(hjust = 0.5,vjust = -42,face = "bold",size = 14))+
+labs(title = "2024")
+
+pie_2 <- ggplot(df2) +
+  geom_rect(aes(xmin = level, xmax = level + 1, ymin = lower, ymax = upper, fill = label), colour = "white", linewidth = 0.8, show.legend = FALSE) +
+  geom_text(aes(x = level + 0.5, y = (lower + upper) / 2,
+                label = ifelse(n >= 3000, label, "")),
+            size = 2.2, colour = "black") +
   coord_polar(theta = "y") +
-  geom_text(aes(label = scales::percent(f, 1)),
-            position = position_stack(vjust = 0.5), colour = "white", size = 5) +
-  theme_void() +
-  theme(plot.title = element_text(hjust = 0.5,face = "bold",size = 14))+
-  labs(fill = "Service",title = "2025") +
-  scale_fill_manual(values = colo)
+  xlim(0, 3) +
+  scale_fill_manual(values = Comb)+
+  theme_void()+
+  theme(plot.title = element_text(hjust = 0.5,vjust = -42,face = "bold",size = 14))+
+  labs(title = "2025")
+
 ggarrange(pie_1, pie_2,
-  ncol = 2,
-  common.legend = TRUE,
-  legend = "top")
+          ncol = 2,
+          common.legend = TRUE,
+          legend = "top")
     
 ```
 
 The pie chart above showcases the proportional differences of the number of cars registered, between the given categories.
 There is a clear proportional increase for the environmentally friendly and hybrid vehicles, this is sharply contrasted with the non-environmentally friendly vehicles, with it having a massive eleven percent decrease in the number of cars registered in 2025. 
 The plot highlights the decline in demand for non-environmentally friendly vehicles, whilst the latter has a marginal increase of registered cars.
+Despite the increase in interest for the named categories, Non-environmentally friendly vehicles still remain dominant over other categories.
+Although they are decreasing proportionally over time,they still occupy the largest quantity of category of cars registered in every month.
+In conclusion, Non-environmentally friendly vehicles still remain the most sought out vehicle fuel type, despite their decrease in registrations in recent months, thus making them fall into obscurity but not irrelevancy.
 
 ```{r,message=FALSE, warning=FALSE}
    Mon_copy %>% ggplot(aes(x = Month ,y =monthly,colour = category))+ 
