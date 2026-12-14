@@ -80,52 +80,45 @@ ggplot(top10, aes(   x = Brand,   y = Total_Demand,   fill = Total_Demand )) +
 
 ```
 
-To compare the two years month by month, the data were reshaped and summarised as follows.
-Rows for "All fuel types" and "Other fuel types" were removed, since they are totals or a miscellaneous group. The monthly columns were pivoted into long format (one row per fuel type and month).
-The six fuel types were then grouped into three categories: petrol and diesel ("non-environmentally friendly"), the three kinds of hybrid ("hybrid"), and fully electric ("environmentally friendly").
-Finally, the month label (e.g. "2024 January") was split into a year and a month, and for each month we computed the share of registrations belonging to each category.
-
+This figure shows the number of new cars registered each month, split by fuel type. Petrol and diesel cars are drawn to the left of zero, and hybrid and electric cars to the right, so the longer side of each bar shows which group dominates that month. Registrations peak in January and July in both years, which reflects the Irish plate system, and fall to very low levels at the end of 2024. Petrol is the largest single fuel type in most months, but its segments are slightly shorter in 2025, while the electric and petrol hybrid segments grow. For example, electric registrations in July rise from around 2,500 in 2024 to over 4,000 in 2025. Overall, petrol remains the most demanded fuel type, but demand is clearly shifting towards electrified vehicles.
 
 ```{r}
-#Question 2
-category_levels <- c("Non-environmentally friendly", "Hybrid", "Environmentally friendly")
-
-q2_data <- newcar %>%
-  filter(!Type.of.Fuel %in% c("All fuel types", "Other fuel types")) %>%
+# Part 2: registrations by fuel type and month
+# Only the "All models" rows are used, to avoid counting cars twice.
+# Petrol and diesel are made negative so they extend to the left of zero.
+fuel_month <- newcar %>%
+  filter(Make.and.Model == "All models", Type.of.Fuel %in% fuels) %>%
   pivot_longer(cols = matches("^20\\d{2} "),
                names_to = "Month",
                values_to = "Registrations") %>%
   mutate(
-    category = case_when(
-      Type.of.Fuel %in% fuels[1:2] ~ "Non-environmentally friendly",
-      Type.of.Fuel %in% fuels[3:5] ~ "Hybrid",
-      Type.of.Fuel %in% fuels[6]   ~ "Environmentally friendly"
-    ),
-    category = factor(category, levels = category_levels),
-    Year  = substr(Month, 1, 4),
-    MonthName = factor(sub("^\\d{4} ", "", Month), levels = month.name)
-  ) %>%
-  group_by(Year, MonthName, category) %>%
-  summarise(Registrations = sum(Registrations, na.rm = TRUE), .groups = "drop") %>%
-  group_by(Year, MonthName) %>%
-  mutate(share = Registrations / sum(Registrations)) %>%
-  ungroup()
+    Month = factor(Month, levels = months_order),
+    Fuel  = factor(Type.of.Fuel, levels = fuels,
+                   labels = c("Diesel", "Petrol", "Petrol hybrid",
+                              "Plug-in hybrid", "Diesel hybrid", "Electric")),
+    Value = ifelse(Type.of.Fuel %in% fuels[1:2], -Registrations, Registrations)
+  )
 ```
 
-```{r q2-plot, fig.width=9, fig.height=7, fig.cap="Share of monthly new car registrations by vehicle category, 2024 vs 2025. Each panel is one category; bars of the same month are placed side by side so the two years can be compared directly. Data for 2025 stop in September."}
-ggplot(q2_data, aes(x = MonthName, y = share, fill = Year)) +
-  geom_col(position = position_dodge(width = 0.8), width = 0.75) +
-  facet_wrap(~ category, ncol = 1) +
-  scale_x_discrete(limits = month.name, labels = month.abb) +
-  scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
-  scale_fill_manual(values = c("2024" = "grey60", "2025" = "steelblue")) +
-  labs(x = "Month",
-       y = "Share of monthly registrations",
-       fill = "Year",
-       title = "Monthly share of registrations by vehicle category") +
+```{r}
+ggplot(fuel_month, aes(x = Value, y = Month, fill = Fuel)) +
+  geom_col(width = 0.8) +
+  geom_vline(xintercept = 0, colour = "black") +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(labels = function(x) scales::comma(abs(x))) +
+  scale_fill_manual(
+    values = c("Diesel" = "grey30",
+               "Petrol" = "grey",
+               "Diesel hybrid" = "darkseagreen1",
+               "Petrol hybrid" = "chartreuse2",
+               "Plug-in hybrid" = "green4",
+               "Electric" = "deepskyblue")) +
+  labs(x = "Number of new cars registered  (← petrol and diesel | hybrid and electric →)",
+       y = "Month",
+       fill = "Fuel type",
+       title = "Monthly registrations by fuel type") +
   theme_minimal() +
-  theme(strip.text = element_text(face = "bold", size = 11),
-        legend.position = "top")
+  theme(legend.position = "top")
 ```
 
 
