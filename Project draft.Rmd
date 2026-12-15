@@ -1,0 +1,479 @@
+---
+title: "Does Climate Change and EU Climate Action goals affect the Irish Vehicular Landscape?"
+author: "Dhiyakhalis"
+date: "2026-12-15"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+
+load("~/Year 3/semester 1/Data visualisation/newcar.Rdata")
+
+```
+
+```{r}
+
+#Libraries
+library(stringr)
+library(ggstats)
+library(ggplot2)
+library(tidyr)
+library(naniar)
+library(flexdashboard)
+library(dplyr)
+library(patchwork)
+library(scales)
+newcar <-newcar |> select(-1,)
+```
+
+```{r}
+#Introduction
+```
+Roles;
+>	Lydie Marie Courturier
+Responsible for analysing and interpreting car brands and models.
+
+>	Lorenzo Noventa
+Responsible for analysing and interpreting demand of fuel types by year
+
+>	Dhiyakhalis Bin Azaharan
+Responsible for writing introduction, conclusion and assisting car model interpretation
+
+>	RAPHAEL GIOVANNI VICTOR DENOUX
+Responsible for data calculations and comparison of fuel types by months
+
+>	Wiktor Fechner
+Responsible for calculating proportional differences in car registrations and discrepancies in car categories whilst assisting in practical code.
+
+Introduction
+
+Climate change has been a global headline for over half a century. The EU has set up the EU’s 2050 climate neutrality objective as a means to reduce carbon emission throughout Europe. They plan to achieve a net neutrality in European greenhouse emissions by 2050. To achieve such goal a multitude of factors must be targeted. Focusing on Ireland, the vehicular landscape has a precedence in terms of combatting climatic issues. To tackle this concern the data from central statistics office (CSO) is used. The CSO has provided the dataset of new cars registered within the period of January 2024 to September 2025. This statistical report is to analyse the brands of first-time car registers of different fuel types and its environmental impact.
+
+```{r}
+#Calculations
+
+fuels <- c("Diesel","Petrol","Petrol and electric hybrid","Petrol or Diesel plug-in hybrid electric","Diesel and electric hybrid","Electric")
+months_order <- c("2024 January", "2024 February", "2024 March", "2024 April", "2024 May", "2024 June", "2024 July", "2024 August", "2024 September", "2024 October", "2024 November", "2024 December", "2025 January", "2025 February", "2025 March", "2025 April", "2025 May", "2025 June", "2025 July", "2025 August", "2025 September")
+
+```
+
+```{r, fig.width=13, fig.height=6.5, out.width="100%"}
+#Question 1 (brand demand)
+
+month_columns <- grep("^202[45] ", names(newcar), value = TRUE)
+multi_word_brands <- c(   "Alfa Romeo",   "Aston Martin",   "Land Rover",   "Rolls-Royce",   "Mercedes-Benz",   "Great Wall" ) 
+
+multi_word_brands <- multi_word_brands[   order(nchar(multi_word_brands), decreasing = TRUE) ]
+
+newcar_clean <- newcar %>%   filter(Type.of.Fuel == "All fuel types") %>%   mutate( Make.and.Model = as.character(Make.and.Model), 
+
+Brand = vapply(Make.and.Model, function(x) { 
+ 
+  if (is.na(x) || x == "") { 
+    return(NA_character_) 
+  } 
+ 
+  matches <- multi_word_brands[ 
+    startsWith(x, paste0(multi_word_brands, " ")) 
+  ] 
+ 
+  if (length(matches) > 0) { 
+    matches[1] 
+  } else { 
+    sub(" .*", "", x) 
+  } 
+ 
+}, character(1)) 
+
+  ) %>%   mutate( across(  all_of(month_columns),  ~ as.numeric(as.character(.x))),Total_Demand = rowSums(  pick(all_of(month_columns)),  na.rm = TRUE)  )
+
+brand_demand <- newcar_clean %>%   group_by(Brand) %>%   summarise( Total_Demand = sum(Total_Demand, na.rm = TRUE),.groups = "drop"  ) %>%   filter(!is.na(Brand)) 
+
+top10 <- brand_demand %>%   slice_max(Total_Demand, n = 10) %>%   arrange(Total_Demand) %>%   mutate( Brand = factor(Brand, levels = Brand),Highlight = ifelse(  Total_Demand == max(Total_Demand),  "Highest demand",  "Other brands")  ) 
+
+branddemand <- ggplot(top10, aes(   x = Brand,   y = Total_Demand,   fill = Total_Demand )) + 
+  geom_col( width = 0.72,alpha = 0.95  ) + 
+  geom_text( aes(label = comma(Total_Demand)),hjust = -0.15,size = 3.8,fontface = "bold",color = "#263445"  ) + 
+  scale_fill_gradient( low = "#69C9C4",high = "#123B5D",name = "Registrations") +
+  coord_flip() +
+  scale_y_continuous( labels = comma,expand = expansion(mult = c(0, 0.18))  ) + 
+  labs( title = "TOP 10 MOST DEMANDED CAR BRANDS",subtitle = "New private car registrations January 2024 – September 2025",x = NULL,y = "Total number of registrations",caption = "New Private Cars Licensed for the First Time"  ) + 
+  theme_minimal(base_size = 12) + 
+  theme( plot.background = element_rect(  fill = "#F5F7FA",  color = NA),panel.background = element_rect(  fill = "#F5F7FA",  color = NA),panel.grid.major.y = element_blank(),panel.grid.minor = element_blank(),panel.grid.major.x = element_line(  color = "#DCE3EA",  linewidth = 0.5),axis.text.y = element_text(  face = "bold",  color = "#263445",  size = 11),axis.text.x = element_text(  color = "#64748B",  size = 9),axis.title.x = element_text(  color = "#475569",  face = "bold",  margin = margin(t = 12)),plot.title = element_text(  face = "bold",  size = 13,  color = "#123B5D",  margin = margin(b = 8)),plot.subtitle = element_text(  size = 11,  color = "#64748B",  margin = margin(b = 20)),plot.caption = element_text(  color = "#94A3B8",  size = 9,  margin = margin(t = 15)),legend.position = "none",plot.margin = margin(20, 35, 20, 20) ) 
+
+# (model demand)
+carna <- na.omit(newcar) 
+manufacturers <- c( 
+
+  "Alfa Romeo", "Audi", "BMW", "BYD", 
+
+  "Citroen", "Cupra","Dacia","Fiat", "Ford", "Honda", "Landrover", 
+
+  "Hyundai", "Jaguar", "Kia", "Land Rover", 
+
+  "Lexus", "Mazda", "Mercedes-Benz", 
+
+  "Mercedes", "MG", "Mini", "Nissan", 
+
+  "Peugeot", "Polestar", "Porsche", "Renault", 
+
+  "Seat", "Skoda", "Tesla", "Toyota", 
+
+  "Volkswagen", "Volvo", "Opel", "Suzuki", "Other", "All models" 
+
+) 
+carlonger <- carna %>% 
+  pivot_longer( 
+    cols = 3:23, 
+    names_to = "months", 
+    values_to = "Counts" 
+  ) %>% 
+  mutate( 
+    Manufacturer = str_extract( 
+      Make.and.Model, 
+      paste0("^(", paste(manufacturers, collapse = "|"), ")") 
+    ), 
+    Model = str_remove( 
+      Make.and.Model, 
+      paste0("^", Manufacturer, "\\s*") 
+    ) 
+  ) 
+  carlonger 
+carlonger <- carlonger %>% 
+  mutate(months = paste0( 
+    letters[match(months, c( 
+
+      "2024 January", "2024 February", "2024 March", 
+
+      "2024 April", "2024 May", "2024 June", 
+
+      "2024 July", "2024 August", "2024 September", 
+
+      "2024 October", "2024 November", "2024 December", 
+
+      "2025 January", "2025 February", "2025 March", 
+
+      "2025 April", "2025 May", "2025 June", 
+
+      "2025 July", "2025 August", "2025 September" 
+
+    ))], 
+
+    " ", months)) 
+carlonger <- carlonger %>% filter(Type.of.Fuel != "All fuel types")  
+
+models <- carlonger %>% 
+  filter(Manufacturer %in% c("Alfa Romeo", "Audi", "BMW", "BYD", 
+  "Citroen", "Cupra","Dacia","Fiat", "Ford", "Honda", "Landrover", 
+  "Hyundai", "Jaguar", "Kia", "Land Rover", 
+  "Lexus", "Mazda", "Mercedes-Benz", 
+  "Mercedes", "MG", "Mini", "Nissan", 
+  "Peugeot", "Polestar", "Porsche", "Renault", 
+  "Seat", "Skoda", "Tesla", "Toyota", 
+  "Volkswagen", "Volvo", "Opel", "Suzuki", "Other", "All models")) %>% 
+
+  group_by(Manufacturer) %>% 
+summarise( Total = sum(Counts, na.rm = TRUE) 
+ ) %>% arrange(desc(Total)) 
+
+Toyota <- carlonger %>% filter(Manufacturer == "Toyota") 
+
+modeldemand <- Toyota %>% filter(Counts > 0) %>% group_by(Model, Type.of.Fuel) %>% summarise(Total = sum(Counts, na.rm = TRUE)) %>% arrange(desc(Total)) %>%
+  ggplot(aes(x = reorder(Model, Total, FUN = sum), y = Total, fill = Type.of.Fuel)) +
+  geom_col(width = 0.72, alpha = 0.95) +
+  geom_text(
+    data = . %>% group_by(Model) %>% summarise(Total = sum(Total), .groups = "drop"),
+    aes(x = Model, y = Total, label = scales::comma(Total), fill = NULL),
+    hjust = -0.15,
+    size = 3.8,
+    fontface = "bold",
+    color = "#263445"
+  ) +
+  coord_flip() +
+  scale_y_continuous(labels = scales::comma, expand = expansion(mult = c(0, 0.18))) +
+  scale_fill_manual(
+    values = c(
+      "Petrol and electric hybrid" = "#123B5D",
+      "Petrol" = "#2B6CB0",
+      "Petrol or Diesel plug-in hybrid electric" = "#4FD1C5",
+      "Diesel" = "#69C9C4",
+      "Electric" = "#9AE6B4",
+      "Diesel and electric hybrid" = "#A0AEC0"
+    )
+  ) +
+  labs(
+    title = "TOYOTA REGISTRATIONS BY MODEL & FUEL TYPE",
+    subtitle = "New private car registrations January 2024 – September 2025",
+    x = NULL,
+    y = "Total number of registrations",
+    fill = "Fuel type",
+    caption = "New Private Cars Licensed for the First Time"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.background = element_rect(fill = "#F5F7FA", color = NA),
+    panel.background = element_rect(fill = "#F5F7FA", color = NA),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_line(color = "#DCE3EA", linewidth = 0.5),
+    axis.text.y = element_text(face = "bold", color = "#263445", size = 11),
+    axis.text.x = element_text(color = "#64748B", size = 9),
+    axis.title.x = element_text(color = "#475569", face = "bold", margin = margin(t = 12)),
+    plot.title = element_text(face = "bold", size = 13, color = "#123B5D", margin = margin(b = 8)),
+    plot.subtitle = element_text(size = 11, color = "#64748B", margin = margin(b = 12)),
+    plot.caption = element_text(color = "#94A3B8", size = 9, margin = margin(t = 15)),
+    legend.position = "top",
+    plot.margin = margin(20, 35, 20, 20)
+ 
+     )
+branddemand +modeldemand
+```
+
+Influence of brand demand on fuel types.
+
+The two graphs display the 10 most demanded car brands and the fuel types of models from the most popular car manufacturer. Understanding the dominant car manufacturers unveils insights within the popularity of fuel types.Between the period January 2024 – September 2025, 230,645 cars was registered for the first time in Ireland. Of this population, the top 5 car brands are as follow: Toyota, Volkswagen, Skoda, Hyundai and Kia. Toyota disproportionally has the highest demand. Compared to the fifth highest car brand Kia, Toyota displays almost twice as many cars registered. Toyota is a known leader in innovation of environmentally friendly cars. This is exhibited in the popularity of specific models. Corolla and Yaris Cross are the two most registered models manufactured by Toyota. Both of which are petrol & electric hybrid allowing for easier transition towards a more environmentally sustainable world. 
+
+
+
+```{r}
+# Part 2: registrations by fuel type and month
+# Only the "All models" rows are used, to avoid counting cars twice.
+# Petrol and diesel are made negative so they extend to the left of zero.
+fuel_month <- newcar %>%
+  filter(Make.and.Model == "All models", Type.of.Fuel %in% fuels) %>%
+  pivot_longer(cols = matches("^20\\d{2} "),
+               names_to = "Month",
+               values_to = "Registrations") %>%
+  mutate(
+    Month = factor(Month, levels = months_order),
+    Fuel  = factor(Type.of.Fuel, levels = fuels,
+                   labels = c("Diesel", "Petrol", "Petrol hybrid",
+                              "Plug-in hybrid", "Diesel hybrid", "Electric")),
+    Value = ifelse(Type.of.Fuel %in% fuels[1:2], -Registrations, Registrations)
+  )
+```
+
+```{r}
+ggplot(fuel_month, aes(x = Value, y = Month, fill = Fuel)) +
+  geom_col(width = 0.8) +
+  geom_vline(xintercept = 0, colour = "black") +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(labels = function(x) scales::comma(abs(x))) +
+  scale_fill_manual(
+    values = c("Diesel" = "grey30",
+               "Petrol" = "grey",
+               "Diesel hybrid" = "darkseagreen1",
+               "Petrol hybrid" = "chartreuse2",
+               "Plug-in hybrid" = "green4",
+               "Electric" = "deepskyblue")) +
+  labs(x =  "Number of new cars registered 
+       (← petrol and diesel | hybrid and electric →)",
+       y = "Month",
+       fill = "Fuel type",
+       title = "Monthly registrations by fuel type") +
+  theme_minimal() +
+  theme(legend.position = "top")
+```
+
+Fossil Fuel vs Electrified Vehicles
+
+The example of Toyota's fuel types depending on the models raises the question, are hybrid and electric vehicles replacing diesel and petrol cars? The diverging stacked bar charts shows the number of new cars registered each month, split by fuel type. Petrol and diesel cars are drawn to the left of zero, and hybrid and electric cars to the right, The longer side of each bar shows which group dominates that month. Registrations peak in January and July in both years, reflects the Irish plate system as the start of each half exhibits a massive spike.Nearing the end of 2024 very low levels is displayed with 2025 presumably following a similar trend. Petrol is the largest single fuel type in most months, but its segments are slightly shorter in 2025, while the electric and petrol hybrid segments grow. For example, electric registrations in July rise from around 2,500 in 2024 to over 4,000 in 2025. Overall, petrol remains the most demanded fuel type in Ireland, but demand is clearly shifting towards electrified vehicles.
+
+```{r fig.width=13, fig.height=6.5, out.width="100%"}
+#Question 3
+
+Mon <- newcar %>% filter(!Type.of.Fuel %in% c("All fuel types","Other fuel types")) %>%  
+    pivot_longer( 
+      cols = matches("^20\\d{2} "), 
+      names_to = "Month", 
+      values_to = "Registrations" ) %>%  
+    group_by(Month,Type.of.Fuel) %>% 
+    summarise(monthly = sum(Registrations, na.rm = TRUE)) 
+
+Mon$Month <- factor(Mon$Month,levels =months_order,ordered = TRUE) 
+category <- NULL
+    Mon$category<- NULL 
+
+       for(i in 1:nrow(Mon)){ 
+
+         if(Mon$Type.of.Fuel[i] %in% fuels[1:2]) {Mon$category[i] <- "Non-environmental friendly"} 
+     else if(Mon$Type.of.Fuel[i] %in% fuels[3:5])
+       {Mon$category[i]<-"Hybrid"} 
+     else {Mon$category[i] <-"Enviromental friendly"} 
+     i <- i+1 
+       } 
+    Mon$category <- as.factor(Mon$category) 
+
+Mon_copy <- Mon %>% 
+  group_by(category,Month) %>%
+  summarise(monthly = sum(monthly))
+
+Mon_copy$Month <- factor(Mon_copy$Month,levels =months_order,ordered = TRUE) 
+
+    Mon$year <- NULL
+Mon$Month <- as.character(Mon$Month)
+Mon$year <- ifelse(substring(Mon$Month,1,4) == "2024","2024","2025")
+
+y2024 <- Mon %>% filter(year == "2024") %>%
+  select(2,3,4) %>%
+  group_by(category,Type.of.Fuel) %>%
+  summarise(monthly = sum(monthly))
+
+y2025 <- Mon %>% filter(year == "2025") %>%
+  select(2,3,4) %>%
+  group_by(category,Type.of.Fuel) %>%
+  summarise(monthly = sum(monthly))
+
+make_ring2 <- function(vars, level,year) {
+  ifelse(year,
+      d <- aggregate(y2025["monthly"],
+                 by = y2025[vars],
+                 FUN = sum),
+      d <- aggregate(y2024["monthly"],
+                     by = y2024[vars],
+                     FUN = sum)
+      )
+
+  d <- d[do.call(order, d[vars]), ]
+  upper <- cumsum(d$monthly)
+  
+  data.frame(level = level,
+             label = as.character(d[[tail(vars, 1)]]),
+             n = d$monthly,
+             lower = upper - d$monthly,
+             upper = upper,
+             prop = (d$monthly/sum(d$monthly))*100)
+}
+  df <- rbind(make_ring2("category", 1,FALSE),
+            make_ring2(c("category", "Type.of.Fuel"), 2,FALSE))
+df2 <- rbind(make_ring2("category", 1,TRUE),
+            make_ring2(c("category", "Type.of.Fuel"), 2,TRUE))
+
+df <- df %>%
+  mutate(label = recode(label,
+                        "Petrol or Diesel plug-in hybrid electric" = "Plug-in electric",
+                        "Diesel and electric hybrid" = "Diesel electric hybrid",
+                        "Petrol and electric hybrid" = "Petrol electric hybrid",
+                        "Enviromental friendly" = "Friendly",
+                        "Non-environmental friendly"="Non-Friendly"
+  ))
+
+df2 <- df2 %>%
+  mutate(label = recode(label,
+                        "Petrol or Diesel plug-in hybrid electric" = "Plug-in electric",
+                        "Diesel and electric hybrid" = "Diesel electric hybrid",
+                        "Petrol and electric hybrid" = "Petrol electric hybrid",
+                        "Enviromental friendly" = "Friendly",
+                        "Non-environmental friendly"="Non-Friendly"
+  ))
+
+colo = c("Friendly"= "#F0E442","Hybrid" = "#009E73","Non-Friendly"="#999999")
+
+colo2 <- c("Diesel" ="#bdbdbd","Petrol" = "#636363","Petrol electric hybrid" = "#e5f5e0","Plug-in electric" = "#a1d99b","Diesel electric hybrid" = "#31a354","Electric"= "#c7d40f")
+Comb <- c(colo,colo2)
+  par(mfrow = c(1,2))
+  
+pie_1 <- ggplot(df) +
+  geom_rect(aes(xmin = level, xmax = level + 1, ymin = lower, ymax = upper, fill = label),
+            colour = "white", linewidth = 0.8) +
+  geom_text(aes(x = level + 0.5, y = (lower + upper) / 2,
+                label = ifelse(n >= 3000, label, "")),
+            size = 2.2, colour = "black") +
+  coord_polar(theta = "y") +
+  xlim(0, 3) +
+  scale_fill_manual(values = Comb) +
+  theme_void() +
+  theme(plot.title = element_text(hjust = 0.5, vjust = -42, face = "bold", size = 14)) +
+  labs(title = "2024", fill = "Fuel Category")
+
+pie_2 <- ggplot(df2) +
+  geom_rect(aes(xmin = level, xmax = level + 1, ymin = lower, ymax = upper, fill = label),
+            colour = "white", linewidth = 0.8) +
+  geom_text(aes(x = level + 0.5, y = (lower + upper) / 2,
+                label = ifelse(n >= 3000, label, "")),
+            size = 2.2, colour = "black") +
+  coord_polar(theta = "y") +
+  xlim(0, 3) +
+  scale_fill_manual(values = Comb) +
+  theme_void() +
+  theme(plot.title = element_text(hjust = 0.5, vjust = -42, face = "bold", size = 14)) +
+  labs(title = "2025", fill = "Fuel Category")
+
+discrep <- Mon_copy %>%
+  ggplot(aes(x = Month, y = monthly, colour = category)) +
+  geom_point(colour = "red", size = 0.5) +
+  geom_line(aes(group = category)) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1, size = 8),
+    legend.position = "right",
+    legend.title = element_text(size = 9, face = "bold"),
+    legend.text = element_text(size = 8.5)
+  ) +
+  scale_colour_manual(values = c("#1b9e77", "#d95f02", "#7570b3")) +
+  labs(
+    x = "Months",
+    y = "Registered cars",
+    colour = "Category",
+    title = "Monthly discrepancies of category of cars"
+  )
+    top_row <- (pie_1 + pie_2) +
+  plot_layout(ncol = 2, guides = "collect") &
+  theme(
+    legend.position = "top",
+    legend.justification = "center",
+    legend.text = element_text(size = 8.5),
+    legend.key.size = unit(0.45, "cm")
+  )
+
+top_row / discrep +
+  plot_layout(heights = c(1.15, 1))
+```
+
+Environmental Impacts due to Fuel Type
+
+Compared to the burning of fossil fuels such as petrol and diesel, carbon emission due to electric cars is significantly less. Ireland's pivot towards EVs and hybrids has produced a more environmentally friendly setting.
+The pie chart above showcases the proportional differences of the number of cars registered, between the given categories.
+There is a clear proportional increase for the environmentally friendly and hybrid vehicles, this is sharply contrasted with the non-environmentally friendly vehicles, with it having a massive eleven percent decrease in the number of cars registered in 2025.The plot highlights the decline in demand for non-environmentally friendly vehicles, whilst the latter has a marginal increase of registered cars.Despite the increase in interest for the named categories, Non-environmentally friendly vehicles still remain dominant over other categories.Although they are decreasing proportionally over time,they still occupy the largest quantity of category of cars registered in every month.Non-environmentally friendly vehicles still remain the most sought out vehicle fuel type. Despite their decrease in registrations in recent months, non-environmental vehicles decline is gradual. Their fall to obscurity requires further effort by the Irish populace and government.
+
+
+```{r,message=FALSE, warning=FALSE}
+#Question 4
+three_quarters <- newcar[-c(12:14)] %>%
+  filter(!Type.of.Fuel %in% c("All fuel types", "Other fuel types")) %>%
+  pivot_longer(
+    cols = matches("^20\\d{2} "),
+    names_to = "Month",
+    values_to = "Registrations"
+  ) %>%
+  mutate(Year = substr(Month, 1, 4)) %>%
+  group_by(Year, Type.of.Fuel) %>%
+  summarise(Total = sum(Registrations, na.rm = TRUE), .groups = "drop") %>%
+  mutate(Type.of.Fuel = reorder(Type.of.Fuel, Total, FUN = max))
+
+ggplot(data = three_quarters, aes(x = Total, y = Type.of.Fuel)) +
+  geom_path(aes(group = Type.of.Fuel), color = "grey60") +
+  geom_point(aes(color = Year), size = 3) +
+  labs(title = "New car registrations by fuel type",
+       subtitle = "Jan-Sep (2024 vs. 2025)",
+       x = "NewCars", y = "Fuel types", color = "Year")
+
+
+```
+
+Temporal Changes in Irish Vehicular Fuel Types
+
+Across the first three quarters of the year, a slight overall growth in demand is apparent.Total new car registrations rose modestly from approximately 220,000 in 2024 to 227,800 in 2025. Whilst minor the overall increase indicates stable overall market demand.Of which fuel types consisting of pure petrol and diesel vehicles experienced substantial declines in 2025.
+Despite this drop, Petrol remained the single largest fuel category in both periods. On the other side diesel-electric hybrids accounted for the smallest share of the market in both years, showing minimal variation.The decline in traditional fossil-fuel vehicles was more than offset by strong growth in electrified powertrains. Plug-in hybrids recorded the largest absolute increase, followed closely by pure Electric vehicles and standard Petrol-electric hybrids.The increase in electric vehicles and hybrids sets a precendent for the Irish vehicular landscape to trend towards the EU's goal of net neutrality in carbon emissions.
+
+
+```{r}
+#Conclusion
+```
+The EU's goal to reach climatic net neutrality by 2050 is an arduous task that requires full effort from all EU members. One of the largest contributor of carbon emission includes vehicular transport due to burning of fossil fuels. Ireland's new car registration data from January 2024 to September 2025 demonstrates a shift in the Irish car market. Although petrol and diesel vehicles withhold the highest registrations, other fuel types such as electric and hybrids exhibits a growing demand. The type of fuel type in demand is directly influenced by the manufacturers. Toyota demonstrates market domination within the Irish landscape with nearly double the amount of that of fifth placed. Known as a pioneer for hybrids, Toyota's most popular models include the Corolla and Yaris Cross. The availability of hybrids and EVs amongst the general populace is essential in establishing a reduction in carbon emissions within Ireland and Europe.
+
+Due to being known as pioneers of  hybrids and EVs, it could be speculated that the general population prefer Toyota either due to their prestige or their cars trend to becoming more environmentally friendly. The shift towards a wider adoption for electric vehicles is undoubtedly more environmentally friendly however it is without drawbacks. The means to generate electricity often requires the need of fossil fuels. Without addressing the method of generating electricity, true net neutrality of carbon emission will remain a dream.
