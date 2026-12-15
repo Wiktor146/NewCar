@@ -1,6 +1,6 @@
 ---
 title: "Does Climate Change and EU Climate Action goals affect the Irish Vehicular Landscape?"
-author: "Dhiyakhalis"
+author: "Lydie,Lorenzo,Dhiyakhalis,Raphael,Wiktor"
 date: "2026-12-15"
 output: html_document
 ---
